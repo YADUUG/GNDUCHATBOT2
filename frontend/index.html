@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GNDU Academic Assistant</title>
+  <link rel="icon"
+    href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎓</text></svg>">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+    :root {
+      --primary: linear-gradient(135deg, #005A9C, #0077CC);
+      --secondary: #FDB813;
+      --background: #0a0a0f;
+      --surface: #1a1a24;
+      --surface-light: #2a2a3a;
+      --text: #ffffff;
+      --text-muted: #a0a0a0;
+      --assistant-bg: linear-gradient(135deg, #1e293b, #334155);
+      --user-bg: linear-gradient(135deg, #005A9C, #0077CC);
+      --border: #333344;
+      --accent: #60a5fa;
+      --success: #10b981;
+      --error: #ef4444;
+      --glass-bg: rgba(255, 255, 255, 0.05);
+      --glass-border: rgba(255, 255, 255, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--background);
+      background-image:
+        radial-gradient(circle at 25% 25%, rgba(0, 90, 156, 0.1) 0%, transparent 50%),
+        radial-gradient(circle at 75% 75%, rgba(253, 184, 19, 0.05) 0%, transparent 50%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 900px;
+      height: 90vh;
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      border-radius: 24px;
+      box-shadow: 0 32px 64px rgba(0, 0, 0, 0.4);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .container::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+    }
+
+    header {
+      background: var(--primary);
+      padding: 24px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    header::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+      animation: shine 3s infinite;
+    }
+
+    @keyframes shine {
+      0% {
+        left: -100%;
+      }
+
+      100% {
+        left: 100%;
+      }
+    }
+
+    header h1 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .status-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 0.9rem;
+      opacity: 0.9;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+
+      50% {
+        opacity: 0.7;
+        transform: scale(1.1);
+      }
+    }
+
+    .chat-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      position: relative;
+      min-height: 0;
+    }
+
+    #chat-box {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      padding: 24px;
+      padding-bottom: 120px;
+      min-height: 0;
+    }
+
+    .input-section {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--surface);
+      padding: 24px;
+      border-top: 1px solid var(--border);
+      backdrop-filter: blur(20px);
+    }
+
+    #chat-box::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    #chat-box::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    #chat-box::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 3px;
+    }
+
+    #chat-box::-webkit-scrollbar-thumb:hover {
+      background: var(--accent);
+    }
+
+    .message {
+      max-width: 80%;
+      padding: 16px 20px;
+      border-radius: 20px;
+      line-height: 1.6;
+      position: relative;
+      animation: slideIn 0.3s ease-out;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+      backdrop-filter: blur(10px);
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .assistant-message {
+      background: var(--assistant-bg);
+      border-bottom-left-radius: 8px;
+      align-self: flex-start;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .user-message {
+      background: var(--user-bg);
+      border-bottom-right-radius: 8px;
+      align-self: flex-end;
+      color: white;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .message-content {
+      margin: 0;
+    }
+
+    .message-content h1,
+    .message-content h2,
+    .message-content h3 {
+      margin-bottom: 12px;
+      color: var(--accent);
+    }
+
+    .message-content ul,
+    .message-content ol {
+      margin-left: 20px;
+      margin-bottom: 12px;
+    }
+
+    .message-content li {
+      margin-bottom: 4px;
+    }
+
+    .message-content p {
+      margin-bottom: 12px;
+    }
+
+    .message-content p:last-child {
+      margin-bottom: 0;
+    }
+
+    .message-content code {
+      background: rgba(0, 0, 0, 0.3);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.9em;
+    }
+
+    .message-content pre {
+      background: rgba(0, 0, 0, 0.4);
+      padding: 16px;
+      border-radius: 8px;
+      overflow-x: auto;
+      margin: 12px 0;
+      border-left: 4px solid var(--accent);
+    }
+
+    .message-content pre code {
+      background: none;
+      padding: 0;
+    }
+
+    .message-content blockquote {
+      border-left: 4px solid var(--accent);
+      padding-left: 16px;
+      margin: 12px 0;
+      font-style: italic;
+      opacity: 0.9;
+    }
+
+    .sources {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .sources strong {
+      color: var(--accent);
+    }
+
+    .loading-message {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .typing-indicator {
+      display: flex;
+      gap: 4px;
+    }
+
+    .typing-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: typing 1.4s infinite;
+    }
+
+    .typing-dot:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+
+    .typing-dot:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+
+    @keyframes typing {
+
+      0%,
+      60%,
+      100% {
+        transform: translateY(0);
+        opacity: 0.4;
+      }
+
+      30% {
+        transform: translateY(-12px);
+        opacity: 1;
+      }
+    }
+
+    .input-container {
+      background: var(--surface-light);
+      border-radius: 20px;
+      padding: 8px;
+      border: 1px solid var(--border);
+      transition: all 0.3s ease;
+    }
+
+    .input-container:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.2);
+    }
+
+    .input-form {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    #user-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      padding: 12px 16px;
+      color: var(--text);
+      font-size: 1rem;
+      outline: none;
+      resize: none;
+      min-height: 24px;
+      max-height: 120px;
+      font-family: inherit;
+    }
+
+    #user-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .send-button {
+      background: var(--primary);
+      border: none;
+      border-radius: 16px;
+      padding: 12px 16px;
+      color: white;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 500;
+      min-width: 80px;
+      justify-content: center;
+    }
+
+    .send-button:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(0, 90, 156, 0.3);
+    }
+
+    .send-button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .send-icon {
+      width: 18px;
+      height: 18px;
+      transition: transform 0.3s ease;
+    }
+
+    .send-button:hover:not(:disabled) .send-icon {
+      transform: translateX(2px);
+    }
+
+    footer {
+      padding: 16px 24px;
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .welcome-message {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+    }
+
+    .welcome-message h2 {
+      color: var(--accent);
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+
+    @media (max-width: 768px) {
+      .container {
+        height: 95vh;
+        margin: 10px;
+        border-radius: 16px;
+      }
+
+      .message {
+        max-width: 90%;
+        padding: 12px 16px;
+      }
+
+      header h1 {
+        font-size: 1.5rem;
+      }
+
+      #chat-box {
+        padding: 16px;
+        padding-bottom: 140px;
+      }
+
+      .input-section {
+        padding: 16px;
+      }
+    }
+
+    .error-message {
+      background: linear-gradient(135deg, #dc2626, #ef4444);
+      border-color: #fca5a5;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <header>
+      <h1>🎓 GNDU Academic Assistant</h1>
+      <div class="status-indicator">
+        <div class="status-dot"></div>
+        <span>Ready to help</span>
+      </div>
+    </header>
+
+    <main class="chat-container">
+      <div id="chat-box">
+        <div class="message assistant-message">
+          <div class="message-content">
+            <p>👋 Hello! I'm your GNDU Academic Assistant. I'm ready to answer questions about:</p>
+            <ul>
+              <li><strong>Fees & Financial Information</strong></li>
+              <li><strong>Course Details & Curriculum</strong></li>
+              <li><strong>Admissions Process</strong></li>
+              <li><strong>Academic Policies</strong></li>
+            </ul>
+            <p>Feel free to ask me anything!</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="input-section">
+        <div class="input-container">
+          <form class="input-form" id="question-form">
+            <textarea id="user-input" placeholder="Ask me anything about GNDU..." rows="1" autocomplete="off"
+              required></textarea>
+            <button type="submit" class="send-button" id="send-btn">
+              <span>Send</span>
+              <svg class="send-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="22" y1="2" x2="11" y2="13"></line>
+                <polygon points="22,2 15,22 11,13 2,9 22,2"></polygon>
+              </svg>
+            </button>
+          </form>
+        </div>
+      </div>
+    </main>
+
+    <footer>
+      <p>Powered by Mistral AI & LangChain • Documents loaded from /data folder</p>
+    </footer>
+  </div>
+
+  <script>
+    // Configure marked for better markdown rendering
+    marked.setOptions({
+      breaks: true,
+      gfm: true,
+      highlight: function (code, lang) {
+        if (Prism.languages[lang]) {
+          return Prism.highlight(code, Prism.languages[lang], lang);
+        }
+        return code;
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const API_BASE_URL = 'http://127.0.0.1:8000';
+      const chatBox = document.getElementById('chat-box');
+      const questionForm = document.getElementById('question-form');
+      const userInput = document.getElementById('user-input');
+      const sendBtn = document.getElementById('send-btn');
+
+      // Auto-resize textarea
+      userInput.addEventListener('input', function () {
+        this.style.height = 'auto';
+        this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+      });
+
+      // Handle Enter key for form submission
+      userInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          questionForm.dispatchEvent(new Event('submit'));
+        }
+      });
+
+      const addMessage = (content, sender, sources = [], isError = false) => {
+        const messageElement = document.createElement('div');
+        messageElement.classList.add('message', `${sender}-message`);
+
+        if (isError) {
+          messageElement.classList.add('error-message');
+        }
+
+        const contentDiv = document.createElement('div');
+        contentDiv.classList.add('message-content');
+
+        // Parse markdown content
+        if (sender === 'assistant') {
+          contentDiv.innerHTML = marked.parse(content);
+
+          // Highlight code blocks
+          contentDiv.querySelectorAll('pre code').forEach(block => {
+            const language = block.className.replace('language-', '');
+            if (Prism.languages[language]) {
+              block.innerHTML = Prism.highlight(block.textContent, Prism.languages[language], language);
+            }
+          });
+        } else {
+          contentDiv.textContent = content;
+        }
+
+        messageElement.appendChild(contentDiv);
+
+        // Add sources if available
+        if (sources && sources.length > 0) {
+          const sourcesDiv = document.createElement('div');
+          sourcesDiv.classList.add('sources');
+          sourcesDiv.innerHTML = `<strong>📚 Sources:</strong> ${sources.join(', ')}`;
+          messageElement.appendChild(sourcesDiv);
+        }
+
+        chatBox.appendChild(messageElement);
+        chatBox.scrollTop = chatBox.scrollHeight;
+      };
+
+      const showLoadingIndicator = () => {
+        const loadingElement = document.createElement('div');
+        loadingElement.classList.add('message', 'assistant-message', 'loading-message');
+        loadingElement.innerHTML = `
+          <div class="typing-indicator">
+            <div class="typing-dot"></div>
+            <div class="typing-dot"></div>
+            <div class="typing-dot"></div>
+          </div>
+          <span>Thinking...</span>
+        `;
+        chatBox.appendChild(loadingElement);
+        chatBox.scrollTop = chatBox.scrollHeight;
+        return loadingElement;
+      };
+
+      const handleQuestionSubmit = async (event) => {
+        event.preventDefault();
+        const question = userInput.value.trim();
+        if (!question) return;
+
+        addMessage(question, 'user');
+        userInput.value = '';
+        userInput.style.height = 'auto';
+        sendBtn.disabled = true;
+
+        const loadingIndicator = showLoadingIndicator();
+
+        try {
+          const response = await fetch(`${API_BASE_URL}/ask`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ question: question }),
+          });
+
+          if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.detail || 'An error occurred while processing your request.');
+          }
+
+          const data = await response.json();
+          addMessage(data.answer, 'assistant', data.sources);
+
+        } catch (error) {
+          console.error('Error:', error);
+          addMessage(
+            `⚠️ **Connection Error**\n\nI'm having trouble connecting to the server. Please check:\n\n- Is the backend server running on port 8000?\n- Is your internet connection stable?\n\n*Error details: ${error.message}*`,
+            'assistant',
+            [],
+            true
+          );
+        } finally {
+          loadingIndicator.remove();
+          sendBtn.disabled = false;
+          userInput.focus();
+        }
+      };
+
+      // Check server status on load
+      const checkServerStatus = async () => {
+        try {
+          const response = await fetch(`${API_BASE_URL}/status`);
+          if (response.ok) {
+            const data = await response.json();
+            console.log('Server status:', data);
+          }
+        } catch (error) {
+          console.warn('Server status check failed:', error);
+        }
+      };
+
+      questionForm.addEventListener('submit', handleQuestionSubmit);
+      checkServerStatus();
+
+      // Focus input on page load
+      userInput.focus();
+    });
+  </script>
+</body>
+
+</html>
