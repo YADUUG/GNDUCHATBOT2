@@ -1,0 +1,24 @@
+# Git files
+.git
+.gitignore
+
+# Python virtual environment
+venv/
+env/
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# IDE and OS files
+.vscode/
+.idea/
+*.DS_Store
+
+# Local secrets and environment variables
+.env
+
+# Application cache (if you don't want it in the image)
+cache/
+
